@@ -1,0 +1,2668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Neon Tag Arena</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* ==========================================================================
+           BASE VARIABLES & RESET
+           ========================================================================== */
+        :root {
+            --bg-void: #070913;
+            --bg-panel: rgba(13, 18, 36, 0.90);
+            --border-subtle: rgba(255, 255, 255, 0.12);
+            --red-main: #ff2a5f;
+            --red-glow: rgba(255, 42, 95, 0.55);
+            --blue-main: #00d2ff;
+            --blue-glow: rgba(0, 210, 255, 0.55);
+            --green-main: #10b981;
+            --green-glow: rgba(16, 185, 129, 0.55);
+            --it-gold: #ffd000;
+            --it-glow: rgba(255, 208, 0, 0.75);
+            --text-light: #f1f5f9;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--bg-void);
+            font-family: 'Rajdhani', sans-serif;
+            color: var(--text-light);
+            touch-action: none;
+        }
+
+        /* ==========================================================================
+           MAIN STAGE & CANVAS
+           ========================================================================== */
+        #app {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(circle at 50% 50%, #101730 0%, #060811 100%);
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* ==========================================================================
+           TOP HUD BAR
+           ========================================================================== */
+        #hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 10px 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+            pointer-events: none;
+            z-index: 15;
+        }
+
+        .players-hud-strip {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .player-card {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--bg-panel);
+            border: 1.5px solid var(--border-subtle);
+            border-radius: 14px;
+            padding: 7px 12px;
+            backdrop-filter: blur(8px);
+            transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .player-card.hidden {
+            display: none;
+        }
+
+        .player-card.red {
+            border-color: rgba(255, 42, 95, 0.45);
+        }
+
+        .player-card.blue {
+            border-color: rgba(0, 210, 255, 0.45);
+        }
+
+        .player-card.green {
+            border-color: rgba(16, 185, 129, 0.45);
+        }
+
+        .player-card.is-it {
+            border-color: var(--it-gold);
+            box-shadow: 0 0 18px rgba(255, 208, 0, 0.35);
+            transform: scale(1.03);
+        }
+
+        .player-dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .red .player-dot {
+            background: var(--red-main);
+            box-shadow: 0 0 10px var(--red-main);
+        }
+
+        .blue .player-dot {
+            background: var(--blue-main);
+            box-shadow: 0 0 10px var(--blue-main);
+        }
+
+        .green .player-dot {
+            background: var(--green-main);
+            box-shadow: 0 0 10px var(--green-main);
+        }
+
+        .player-meta {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .player-name {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.78rem;
+            font-weight: 800;
+            letter-spacing: 0.05em;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .bot-tag {
+            font-size: 0.62rem;
+            padding: 1px 5px;
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.12);
+            color: #cbd5e1;
+        }
+
+        .player-sub {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .coin-pill {
+            color: #fde047;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.68rem;
+        }
+
+        .coin-pill.ready {
+            color: #fef08a;
+            text-shadow: 0 0 8px rgba(250, 204, 21, 0.8);
+        }
+
+        .it-pill {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.66rem;
+            font-weight: 900;
+            padding: 2px 7px;
+            border-radius: 999px;
+            background: var(--it-gold);
+            color: #090d16;
+            letter-spacing: 0.08em;
+            animation: pulseBadge 0.8s infinite alternate;
+        }
+
+        @keyframes pulseBadge {
+            from { transform: scale(0.95); }
+            to { transform: scale(1.06); }
+        }
+
+        /* Center Timer & Right Controls */
+        .hud-right-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            pointer-events: auto;
+        }
+
+        .timer-box {
+            background: var(--bg-panel);
+            border: 1.5px solid var(--border-subtle);
+            border-radius: 14px;
+            padding: 6px 18px;
+            text-align: center;
+            backdrop-filter: blur(8px);
+            min-width: 108px;
+        }
+
+        .timer-label {
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 0.16em;
+            color: var(--text-muted);
+            font-weight: 700;
+        }
+
+        .timer-value {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.45rem;
+            font-weight: 900;
+            color: #ffffff;
+            line-height: 1.1;
+        }
+
+        .timer-value.urgent {
+            color: var(--red-main);
+            text-shadow: 0 0 12px var(--red-glow);
+        }
+
+        .icon-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: var(--bg-panel);
+            border: 1.5px solid var(--border-subtle);
+            color: var(--text-light);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .icon-btn:hover {
+            border-color: rgba(255, 255, 255, 0.35);
+            transform: translateY(-1px);
+        }
+
+        .icon-btn svg {
+            width: 19px;
+            height: 19px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        /* ==========================================================================
+           OVERLAYS (LOBBY / START & GAME OVER)
+           ========================================================================== */
+        .overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            background: rgba(5, 8, 18, 0.80);
+            backdrop-filter: blur(8px);
+            z-index: 30;
+            transition: opacity 0.25s ease, visibility 0.25s ease;
+            overflow-y: auto;
+        }
+
+        .overlay.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .modal {
+            width: 100%;
+            max-width: 680px;
+            background: rgba(12, 17, 34, 0.96);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 24px;
+            padding: 24px 24px;
+            text-align: center;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85);
+            margin: auto;
+        }
+
+        .title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(1.75rem, 4.5vw, 2.45rem);
+            font-weight: 900;
+            letter-spacing: 0.06em;
+            margin-bottom: 4px;
+            background: linear-gradient(90deg, var(--red-main), var(--it-gold), var(--blue-main), var(--green-main));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 0.92rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            margin-bottom: 16px;
+            font-weight: 600;
+        }
+
+        /* Setup Sections */
+        .setup-bar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .setup-group {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+            padding: 8px 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .setup-label {
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.14em;
+            color: var(--text-muted);
+            font-weight: 700;
+        }
+
+        .pill-row {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .pill-opt {
+            padding: 5px 11px;
+            border-radius: 9px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--text-muted);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.72rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .pill-opt.active {
+            background: rgba(255, 208, 0, 0.18);
+            border-color: var(--it-gold);
+            color: var(--it-gold);
+            box-shadow: 0 0 12px rgba(255, 208, 0, 0.25);
+        }
+
+        /* Player Slots Grid */
+        .slots-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .slot-card {
+            border-radius: 16px;
+            padding: 12px 10px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+
+        .slot-card.disabled {
+            opacity: 0.35;
+            pointer-events: none;
+        }
+
+        .slot-card.red {
+            background: rgba(255, 42, 95, 0.08);
+            border: 1.5px solid rgba(255, 42, 95, 0.38);
+        }
+
+        .slot-card.blue {
+            background: rgba(0, 210, 255, 0.08);
+            border: 1.5px solid rgba(0, 210, 255, 0.38);
+        }
+
+        .slot-card.green {
+            background: rgba(16, 185, 129, 0.08);
+            border: 1.5px solid rgba(16, 185, 129, 0.38);
+        }
+
+        .slot-header {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.88rem;
+            font-weight: 900;
+        }
+
+        .slot-card.red .slot-header { color: var(--red-main); }
+        .slot-card.blue .slot-header { color: var(--blue-main); }
+        .slot-card.green .slot-header { color: var(--green-main); }
+
+        .type-toggle {
+            width: 100%;
+            padding: 6px 10px;
+            border-radius: 9px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            background: rgba(255, 255, 255, 0.08);
+            color: #ffffff;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.72rem;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .type-toggle.is-bot {
+            background: rgba(168, 85, 247, 0.25);
+            border-color: #c084fc;
+            color: #e9d5ff;
+        }
+
+        .keys-info {
+            font-size: 0.78rem;
+            color: #cbd5e1;
+            line-height: 1.3;
+        }
+
+        .key-cap {
+            display: inline-block;
+            padding: 1px 6px;
+            margin: 1px;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.68rem;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .rule-callout {
+            background: rgba(255, 208, 0, 0.1);
+            border: 1px solid rgba(255, 208, 0, 0.35);
+            border-radius: 12px;
+            padding: 9px 12px;
+            margin-bottom: 16px;
+            font-size: 0.85rem;
+            color: #fef08a;
+            line-height: 1.35;
+        }
+
+        .action-btn {
+            width: 100%;
+            padding: 14px 24px;
+            border-radius: 14px;
+            border: none;
+            background: linear-gradient(135deg, var(--red-main), #ff7b00);
+            color: #ffffff;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.05rem;
+            font-weight: 900;
+            letter-spacing: 0.12em;
+            cursor: pointer;
+            box-shadow: 0 8px 25px rgba(255, 42, 95, 0.45);
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
+        }
+
+        .action-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 32px rgba(255, 42, 95, 0.65);
+        }
+
+        .action-btn:active {
+            transform: scale(0.98);
+        }
+
+        /* End-of-Round Action Buttons */
+        .gameover-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 8px;
+        }
+
+        .menu-btn {
+            width: 100%;
+            padding: 16px 20px;
+            border-radius: 14px;
+            border: 2px solid rgba(255, 255, 255, 0.28);
+            background: rgba(255, 255, 255, 0.08);
+            color: #ffffff;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1rem;
+            font-weight: 800;
+            letter-spacing: 0.1em;
+            cursor: pointer;
+            transition: all 0.18s ease;
+        }
+
+        .menu-btn:hover {
+            background: rgba(255, 255, 255, 0.16);
+            border-color: var(--it-gold);
+            color: var(--it-gold);
+            transform: translateY(-2px);
+        }
+
+        .menu-btn:active {
+            transform: scale(0.98);
+        }
+
+        .winner-banner {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.85rem;
+            font-weight: 900;
+            margin-bottom: 6px;
+        }
+
+        .stats-summary {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin: 16px 0 18px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 14px;
+            padding: 12px 8px;
+        }
+
+        .stat-card.hidden {
+            display: none;
+        }
+
+        .stat-card .lbl {
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+            font-weight: 700;
+        }
+
+        .stat-card .val {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.3rem;
+            font-weight: 800;
+        }
+
+        @media (max-width: 680px) {
+            .slots-grid {
+                grid-template-columns: 1fr;
+            }
+            .gameover-actions {
+                grid-template-columns: 1fr;
+            }
+            .modal {
+                padding: 18px 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <!-- Top Heads-Up Display -->
+        <div id="hud">
+            <div class="players-hud-strip">
+                <!-- P1 Red Status -->
+                <div class="player-card red" id="hud-red">
+                    <div class="player-dot"></div>
+                    <div class="player-meta">
+                        <div class="player-name">
+                            <span>RED</span>
+                            <span class="bot-tag" id="hud-red-bot" style="display:none;">BOT</span>
+                            <span class="it-pill" id="badge-red" style="display:none;">IT!</span>
+                        </div>
+                        <div class="player-sub">
+                            <span id="status-red">RUNNER</span>
+                            <span class="coin-pill" id="coins-red">🪙 0/7</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- P2 Blue Status -->
+                <div class="player-card blue" id="hud-blue">
+                    <div class="player-dot"></div>
+                    <div class="player-meta">
+                        <div class="player-name">
+                            <span>BLUE</span>
+                            <span class="bot-tag" id="hud-blue-bot" style="display:none;">BOT</span>
+                            <span class="it-pill" id="badge-blue" style="display:none;">IT!</span>
+                        </div>
+                        <div class="player-sub">
+                            <span id="status-blue">RUNNER</span>
+                            <span class="coin-pill" id="coins-blue">🪙 0/7</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- P3 Green Status -->
+                <div class="player-card green hidden" id="hud-green">
+                    <div class="player-dot"></div>
+                    <div class="player-meta">
+                        <div class="player-name">
+                            <span>GREEN</span>
+                            <span class="bot-tag" id="hud-green-bot" style="display:none;">BOT</span>
+                            <span class="it-pill" id="badge-green" style="display:none;">IT!</span>
+                        </div>
+                        <div class="player-sub">
+                            <span id="status-green">RUNNER</span>
+                            <span class="coin-pill" id="coins-green">🪙 0/7</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Timer & Controls -->
+            <div class="hud-right-group">
+                <div class="timer-box">
+                    <div class="timer-label">Time Left</div>
+                    <div class="timer-value" id="timer-display">60.0</div>
+                </div>
+
+                <button class="icon-btn" id="menu-btn" title="Lobby / Setup">
+                    <svg viewBox="0 0 24 24">
+                        <line x1="3" y1="6" x2="21" y2="6"></line>
+                        <line x1="3" y1="12" x2="21" y2="12"></line>
+                        <line x1="3" y1="18" x2="21" y2="18"></line>
+                    </svg>
+                </button>
+                <button class="icon-btn" id="mute-btn" title="Toggle Sound">
+                    <svg id="sound-on-icon" viewBox="0 0 24 24">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                    </svg>
+                    <svg id="sound-off-icon" viewBox="0 0 24 24" style="display:none;">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                        <line x1="23" y1="9" x2="17" y2="15"></line>
+                        <line x1="17" y1="9" x2="23" y2="15"></line>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Game Arena Canvas -->
+        <canvas id="arenaCanvas"></canvas>
+
+        <!-- Start / Lobby Overlay -->
+        <div class="overlay" id="start-overlay">
+            <div class="modal">
+                <h1 class="title">NEON TAG ARENA</h1>
+                <p class="subtitle">2–3 Players &bull; Configurable Bots &bull; Expanded Arenas</p>
+
+                <!-- Player Count & Bot Difficulty Row -->
+                <div class="setup-bar">
+                    <div class="setup-group">
+                        <span class="setup-label">Players</span>
+                        <div class="pill-row" id="player-count-selector">
+                            <button class="pill-opt active" data-count="2">2 Players</button>
+                            <button class="pill-opt" data-count="3">3 Players</button>
+                        </div>
+                    </div>
+
+                    <div class="setup-group">
+                        <span class="setup-label">Bot Difficulty</span>
+                        <div class="pill-row" id="difficulty-selector">
+                            <button class="pill-opt" data-diff="easy">Easy</button>
+                            <button class="pill-opt active" data-diff="medium">Medium</button>
+                            <button class="pill-opt" data-diff="hard">Hard</button>
+                            <button class="pill-opt" data-diff="insane">Insane</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Player Slots (Human vs Bot) -->
+                <div class="slots-grid">
+                    <!-- P1 Red -->
+                    <div class="slot-card red" id="slot-red">
+                        <div class="slot-header">P1 &bull; RED</div>
+                        <button class="type-toggle" data-slot="red" id="toggle-red">HUMAN</button>
+                        <div class="keys-info">
+                            Move: <span class="key-cap">W</span><span class="key-cap">A</span><span class="key-cap">S</span><span class="key-cap">D</span><br>
+                            Dash: <span class="key-cap">Shift</span> / <span class="key-cap">E</span><br>
+                            Push / Pull: <span class="key-cap">F</span> / <span class="key-cap">C</span>
+                        </div>
+                    </div>
+
+                    <!-- P2 Blue -->
+                    <div class="slot-card blue" id="slot-blue">
+                        <div class="slot-header">P2 &bull; BLUE</div>
+                        <button class="type-toggle" data-slot="blue" id="toggle-blue">HUMAN</button>
+                        <div class="keys-info">
+                            Move: <span class="key-cap">↑</span><span class="key-cap">←</span><span class="key-cap">↓</span><span class="key-cap">→</span><br>
+                            Dash: <span class="key-cap">R-Shift</span> / <span class="key-cap">/</span><br>
+                            Push / Pull: <span class="key-cap">.</span> / <span class="key-cap">M</span>
+                        </div>
+                    </div>
+
+                    <!-- P3 Green -->
+                    <div class="slot-card green disabled" id="slot-green">
+                        <div class="slot-header">P3 &bull; GREEN</div>
+                        <button class="type-toggle is-bot" data-slot="green" id="toggle-green">BOT</button>
+                        <div class="keys-info">
+                            Move: <span class="key-cap">U</span><span class="key-cap">H</span><span class="key-cap">J</span><span class="key-cap">K</span><br>
+                            Dash: <span class="key-cap">Y</span> / <span class="key-cap">I</span> / <span class="key-cap">O</span><br>
+                            Push / Pull: <span class="key-cap">N</span> / <span class="key-cap">L</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Arena & Round Time Selector -->
+                <div class="setup-bar">
+                    <div class="setup-group">
+                        <span class="setup-label">Arena Map</span>
+                        <div class="pill-row" id="arena-selector">
+                            <button class="pill-opt active" data-arena="random">Random</button>
+                            <button class="pill-opt" data-arena="pillars">Pillars</button>
+                            <button class="pill-opt" data-arena="crossroads">Cross</button>
+                            <button class="pill-opt" data-arena="blocks">Blocks</button>
+                            <button class="pill-opt" data-arena="bunker">Bunker</button>
+                            <button class="pill-opt" data-arena="vortex">Vortex</button>
+                            <button class="pill-opt" data-arena="twinrings">Twin Rings</button>
+                            <button class="pill-opt" data-arena="gauntlet">Gauntlet</button>
+                            <button class="pill-opt" data-arena="reactor">Reactor</button>
+                            <button class="pill-opt" data-arena="labyrinth">Labyrinth</button>
+                            <button class="pill-opt" data-arena="citadel">Citadel</button>
+                            <button class="pill-opt" data-arena="open">Open</button>
+                        </div>
+                    </div>
+
+                    <div class="setup-group">
+                        <span class="setup-label">Round Time</span>
+                        <div class="pill-row" id="time-selector">
+                            <button class="pill-opt" data-time="45">45s</button>
+                            <button class="pill-opt active" data-time="60">60s</button>
+                            <button class="pill-opt" data-time="90">90s</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="rule-callout">
+                    One player starts highlighted as <strong>"IT!"</strong> — tagged players freeze for <strong>1.5s</strong>! Collect unlimited coins (3 at start, +1 every 2.5s): Runners spend <strong>7 coins</strong> for a mega <strong>Shockwave Push</strong>; the Tagger spends <strong>10 coins</strong> to <strong>Magnet Pull</strong> the closest runner for <strong>2.0s</strong>!
+                </div>
+
+                <button class="action-btn" id="start-btn">START TAG MATCH</button>
+            </div>
+        </div>
+
+        <!-- Game Over Overlay -->
+        <div class="overlay hidden" id="gameover-overlay">
+            <div class="modal">
+                <h2 class="winner-banner" id="winner-title">BLUE WINS!</h2>
+                <p class="subtitle" id="winner-subtitle">Escaped the tagger when time expired</p>
+
+                <div class="stats-summary">
+                    <div class="stat-card">
+                        <div class="lbl">Red Time "IT"</div>
+                        <div class="val" id="stat-red-it" style="color: var(--red-main);">0.0s</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="lbl">Blue Time "IT"</div>
+                        <div class="val" id="stat-blue-it" style="color: var(--blue-main);">0.0s</div>
+                    </div>
+                    <div class="stat-card hidden" id="stat-card-green">
+                        <div class="lbl">Green Time "IT"</div>
+                        <div class="val" id="stat-green-it" style="color: var(--green-main);">0.0s</div>
+                    </div>
+                </div>
+
+                <div class="gameover-actions">
+                    <button class="action-btn" id="restart-btn">PLAY AGAIN</button>
+                    <button class="menu-btn" id="gameover-menu-btn">MAIN MENU</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ==========================================================================
+         * NEON TAG ARENA — 2-3 PLAYER + AI BOTS ENGINE
+         * ==========================================================================
+         */
+        (() => {
+            'use strict';
+
+            /* ----------------------------------------------------------------------
+               1. PROCEDURAL SOUND SYNTHESIZER
+               ---------------------------------------------------------------------- */
+            class SoundFX {
+                constructor() {
+                    this.ctx = null;
+                    this.muted = false;
+                }
+
+                init() {
+                    if (!this.ctx) {
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (AudioCtx) this.ctx = new AudioCtx();
+                    }
+                    if (this.ctx && this.ctx.state === 'suspended') {
+                        this.ctx.resume().catch(() => {});
+                    }
+                }
+
+                toggleMute() {
+                    this.muted = !this.muted;
+                    document.getElementById('sound-on-icon').style.display = this.muted ? 'none' : 'block';
+                    document.getElementById('sound-off-icon').style.display = this.muted ? 'block' : 'none';
+                }
+
+                playTone(freq, type, duration, vol = 0.2, slideTo = null) {
+                    if (this.muted || !this.ctx) return;
+                    try {
+                        const now = this.ctx.currentTime;
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = type;
+                        osc.frequency.setValueAtTime(freq, now);
+                        if (slideTo) {
+                            osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+                        }
+                        gain.gain.setValueAtTime(vol, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(now);
+                        osc.stop(now + duration);
+                    } catch (e) {}
+                }
+
+                playTag() {
+                    this.playTone(220, 'sawtooth', 0.25, 0.28, 720);
+                    setTimeout(() => this.playTone(540, 'square', 0.2, 0.22, 880), 60);
+                }
+
+                playDash() {
+                    this.playTone(320, 'triangle', 0.14, 0.15, 640);
+                }
+
+                playCoin() {
+                    this.playTone(780, 'sine', 0.09, 0.18, 1180);
+                    setTimeout(() => this.playTone(1180, 'triangle', 0.12, 0.14, 1560), 45);
+                }
+
+                playPush() {
+                    this.playTone(180, 'sawtooth', 0.34, 0.3, 55);
+                    this.playTone(520, 'sine', 0.26, 0.24, 140);
+                }
+
+                playPull() {
+                    this.playTone(260, 'sine', 0.42, 0.26, 680);
+                    setTimeout(() => this.playTone(480, 'triangle', 0.35, 0.2, 840), 90);
+                }
+
+                playPad() {
+                    this.playTone(440, 'sine', 0.22, 0.18, 920);
+                }
+
+                playWin() {
+                    const notes = [523.25, 659.25, 783.99, 1046.5];
+                    notes.forEach((n, idx) => {
+                        setTimeout(() => this.playTone(n, 'triangle', 0.26, 0.2), idx * 90);
+                    });
+                }
+            }
+
+            const sfx = new SoundFX();
+
+            /* ----------------------------------------------------------------------
+               2. CANVAS & LOGICAL ARENA DIMENSIONS (EXPANDED ARENA)
+               ---------------------------------------------------------------------- */
+            const canvas = document.getElementById('arenaCanvas');
+            const ctx = canvas.getContext('2d');
+
+            const ARENA = {
+                width: 1360,
+                height: 820,
+                scale: 1,
+                offsetX: 0,
+                offsetY: 0,
+                dpr: 1
+            };
+
+            function resizeCanvas() {
+                ARENA.dpr = Math.min(window.devicePixelRatio || 1, 2);
+                const w = window.innerWidth;
+                const h = window.innerHeight;
+                canvas.width = Math.floor(w * ARENA.dpr);
+                canvas.height = Math.floor(h * ARENA.dpr);
+                ctx.setTransform(ARENA.dpr, 0, 0, ARENA.dpr, 0, 0);
+
+                const padX = 28;
+                const padTop = 76;
+                const padBottom = 24;
+                const availW = Math.max(300, w - padX * 2);
+                const availH = Math.max(220, h - padTop - padBottom);
+
+                ARENA.scale = Math.min(availW / ARENA.width, availH / ARENA.height);
+                ARENA.offsetX = (w - ARENA.width * ARENA.scale) * 0.5;
+                ARENA.offsetY = padTop + (availH - ARENA.height * ARENA.scale) * 0.5;
+            }
+
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+
+            /* ----------------------------------------------------------------------
+               3. BOT DIFFICULTY PROFILES & GAME STATE
+               ---------------------------------------------------------------------- */
+            const BOT_DIFFICULTIES = {
+                easy: {
+                    label: 'EASY',
+                    speedMult: 0.78,
+                    reactionInterval: 0.34,
+                    predictionFactor: 0.0,
+                    dashChance: 0.008,
+                    jitter: 0.42,
+                    coinSeekRadius: 380,
+                    coinDesire: 1.05,
+                    abilityUseDelay: 0.75
+                },
+                medium: {
+                    label: 'MEDIUM',
+                    speedMult: 0.92,
+                    reactionInterval: 0.16,
+                    predictionFactor: 0.28,
+                    dashChance: 0.025,
+                    jitter: 0.18,
+                    coinSeekRadius: 560,
+                    coinDesire: 1.45,
+                    abilityUseDelay: 0.35
+                },
+                hard: {
+                    label: 'HARD',
+                    speedMult: 1.0,
+                    reactionInterval: 0.07,
+                    predictionFactor: 0.58,
+                    dashChance: 0.055,
+                    jitter: 0.06,
+                    coinSeekRadius: 760,
+                    coinDesire: 1.85,
+                    abilityUseDelay: 0.12
+                },
+                insane: {
+                    label: 'INSANE',
+                    speedMult: 1.06,
+                    reactionInterval: 0.02,
+                    predictionFactor: 0.85,
+                    dashChance: 0.11,
+                    jitter: 0.0,
+                    coinSeekRadius: 980,
+                    coinDesire: 2.25,
+                    abilityUseDelay: 0.0
+                }
+            };
+
+            const PLAYER_CONFIGS = [
+                {
+                    id: 'red',
+                    name: 'RED',
+                    color: '#ff2a5f',
+                    glow: 'rgba(255, 42, 95, 0.55)',
+                    keys: {
+                        up: ['KeyW'],
+                        down: ['KeyS'],
+                        left: ['KeyA'],
+                        right: ['KeyD'],
+                        dash: ['ShiftLeft', 'KeyE'],
+                        push: ['KeyF', 'KeyC']
+                    }
+                },
+                {
+                    id: 'blue',
+                    name: 'BLUE',
+                    color: '#00d2ff',
+                    glow: 'rgba(0, 210, 255, 0.55)',
+                    keys: {
+                        up: ['ArrowUp'],
+                        down: ['ArrowDown'],
+                        left: ['ArrowLeft'],
+                        right: ['ArrowRight'],
+                        dash: ['ShiftRight', 'Slash', 'Enter'],
+                        push: ['Period', 'KeyM']
+                    }
+                },
+                {
+                    id: 'green',
+                    name: 'GREEN',
+                    color: '#10b981',
+                    glow: 'rgba(16, 185, 129, 0.55)',
+                    keys: {
+                        up: ['KeyU'],
+                        down: ['KeyJ'],
+                        left: ['KeyH'],
+                        right: ['KeyK'],
+                        dash: ['KeyY', 'KeyI', 'KeyO'],
+                        push: ['KeyN', 'KeyL']
+                    }
+                }
+            ];
+
+            const state = {
+                mode: 'MENU', // 'MENU' | 'PLAYING' | 'GAMEOVER'
+                playerCount: 2,
+                botDifficulty: 'medium',
+                slotIsBot: {
+                    red: false,
+                    blue: false,
+                    green: true
+                },
+                arenaType: 'random',
+                activeArenaName: 'PILLARS',
+                roundDuration: 60,
+                timeRemaining: 60,
+                itPlayerId: 'red',
+                tagImmunityTimer: 0,
+                hitStopTimer: 0,
+                shakeTime: 0,
+                shakeIntensity: 0,
+                pulseTime: 0,
+                tagCount: 0,
+
+                // Coin & Ability Config
+                coins: [],
+                coinSpawnTimer: 2.5,
+                coinSpawnInterval: 2.5,
+                coinsRequiredForPush: 7,
+                coinsRequiredForPull: 10,
+                pushRadius: 420,
+                pushImpulse: 3040,
+                pullDuration: 2.0,
+                pullForce: 920,
+
+                players: [],
+                obstacles: [],
+                boostPads: [],
+                particles: [],
+                shockwaves: [],
+                floatingCallouts: []
+            };
+
+            function createPlayer(cfg, x, y) {
+                return {
+                    id: cfg.id,
+                    name: cfg.name,
+                    color: cfg.color,
+                    glow: cfg.glow,
+                    keys: cfg.keys,
+                    isBot: state.slotIsBot[cfg.id],
+                    x,
+                    y,
+                    vx: 0,
+                    vy: 0,
+                    radius: 22,
+                    baseSpeed: 375,
+                    dashTimer: 0,
+                    dashCooldown: 0,
+                    padBoostTimer: 0,
+                    stunTimer: 0,
+                    pullActiveTimer: 0,
+                    pullTargetId: null,
+                    coins: 0,
+                    timeAsIt: 0,
+                    trail: [],
+                    // Bot AI state
+                    botTimer: 0,
+                    botDirX: 0,
+                    botDirY: 0,
+                    botDashQueued: false,
+                    botPushQueued: false,
+                    botAbilityHoldTimer: 0
+                };
+            }
+
+            /* ----------------------------------------------------------------------
+               4. ARENA LAYOUTS (EXPANDED 1360x820)
+               ---------------------------------------------------------------------- */
+            function buildArena(type) {
+                const W = ARENA.width;
+                const H = ARENA.height;
+                state.obstacles = [];
+                state.boostPads = [];
+
+                if (type === 'pillars') {
+                    state.obstacles = [
+                        { x: W * 0.26 - 50, y: H * 0.28 - 50, w: 100, h: 100 },
+                        { x: W * 0.74 - 50, y: H * 0.28 - 50, w: 100, h: 100 },
+                        { x: W * 0.26 - 50, y: H * 0.72 - 50, w: 100, h: 100 },
+                        { x: W * 0.74 - 50, y: H * 0.72 - 50, w: 100, h: 100 },
+                        { x: W * 0.50 - 75, y: H * 0.50 - 24, w: 150, h: 48 }
+                    ];
+                    state.boostPads = [
+                        { x: W * 0.5, y: H * 0.14, r: 24, cooldown: 0 },
+                        { x: W * 0.5, y: H * 0.86, r: 24, cooldown: 0 },
+                        { x: W * 0.12, y: H * 0.5, r: 24, cooldown: 0 },
+                        { x: W * 0.88, y: H * 0.5, r: 24, cooldown: 0 }
+                    ];
+                } else if (type === 'crossroads') {
+                    state.obstacles = [
+                        { x: W * 0.5 - 190, y: H * 0.5 - 20, w: 130, h: 40 },
+                        { x: W * 0.5 + 60,  y: H * 0.5 - 20, w: 130, h: 40 },
+                        { x: W * 0.5 - 20,  y: H * 0.5 - 175, w: 40, h: 115 },
+                        { x: W * 0.5 - 20,  y: H * 0.5 + 60,  w: 40, h: 115 },
+                        { x: W * 0.18 - 35, y: H * 0.22 - 35, w: 70, h: 70 },
+                        { x: W * 0.82 - 35, y: H * 0.78 - 35, w: 70, h: 70 }
+                    ];
+                    state.boostPads = [
+                        { x: W * 0.22, y: H * 0.78, r: 24, cooldown: 0 },
+                        { x: W * 0.78, y: H * 0.22, r: 24, cooldown: 0 },
+                        { x: W * 0.5,  y: H * 0.5,  r: 26, cooldown: 0 }
+                    ];
+                } else if (type === 'blocks') {
+                    state.obstacles = [
+                        { x: W * 0.20, y: H * 0.18, w: 140, h: 40 },
+                        { x: W * 0.20, y: H * 0.18, w: 40,  h: 130 },
+                        { x: W * 0.80 - 140, y: H * 0.18, w: 140, h: 40 },
+                        { x: W * 0.80 - 40,  y: H * 0.18, w: 40,  h: 130 },
+                        { x: W * 0.20, y: H * 0.82 - 40,  w: 140, h: 40 },
+                        { x: W * 0.20, y: H * 0.82 - 130, w: 40,  h: 130 },
+                        { x: W * 0.80 - 140, y: H * 0.82 - 40,  w: 140, h: 40 },
+                        { x: W * 0.80 - 40,  y: H * 0.82 - 130, w: 40,  h: 130 },
+                        { x: W * 0.5 - 45, y: H * 0.5 - 45, w: 90, h: 90 }
+                    ];
+                    state.boostPads = [
+                        { x: W * 0.35, y: H * 0.5, r: 24, cooldown: 0 },
+                        { x: W * 0.65, y: H * 0.5, r: 24, cooldown: 0 }
+                    ];
+                } else if (type === 'bunker') {
+                    state.obstacles = [
+                        { x: W * 0.5 - 170, y: H * 0.5 - 125, w: 120, h: 30 },
+                        { x: W * 0.5 + 50,  y: H * 0.5 - 125, w: 120, h: 30 },
+                        { x: W * 0.5 - 170, y: H * 0.5 + 95,  w: 120, h: 30 },
+                        { x: W * 0.5 + 50,  y: H * 0.5 + 95,  w: 120, h: 30 },
+                        { x: W * 0.5 - 170, y: H * 0.5 - 95,  w: 30,  h: 55 },
+                        { x: W * 0.5 - 170, y: H * 0.5 + 40,  w: 30,  h: 55 },
+                        { x: W * 0.5 + 140, y: H * 0.5 - 95,  w: 30,  h: 55 },
+                        { x: W * 0.5 + 140, y: H * 0.5 + 40,  w: 30,  h: 55 },
+                        { x: W * 0.16 - 20, y: H * 0.5 - 85,  w: 40,  h: 170 },
+                        { x: W * 0.84 - 20, y: H * 0.5 - 85,  w: 40,  h: 170 }
+                    ];
+                    state.boostPads = [
+                        { x: W * 0.5,  y: H * 0.5,  r: 28, cooldown: 0 },
+                        { x: W * 0.16, y: H * 0.18, r: 24, cooldown: 0 },
+                        { x: W * 0.84, y: H * 0.82, r: 24, cooldown: 0 }
+                    ];
+                } else if (type === 'vortex') {
+                    state.obstacles = [
+                        { x: W * 0.5 - 38,  y: H * 0.5 - 38,  w: 76,  h: 76 },
+                        { x: W * 0.5 - 220, y: H * 0.24 - 18, w: 220, h: 36 },
+                        { x: W * 0.5,       y: H * 0.76 - 18, w: 220, h: 36 },
+                        { x: W * 0.73 - 18, y: H * 0.5 - 175, w: 36,  h: 175 },
+                        { x: W * 0.27 - 18, y: H * 0.5,       w: 36,  h: 175 }
+                    ];
+                    state.boostPads = [
+                        { x: W * 0.36, y: H * 0.36, r: 24, cooldown: 0 },
+                        { x: W * 0.64, y: H * 0.36, r: 24, cooldown: 0 },
+                        { x: W * 0.36, y: H * 0.64, r: 24, cooldown: 0 },
+                        { x: W * 0.64, y: H * 0.64, r: 24, cooldown: 0 }
+                    ];
+                } else if (type === 'twinrings') {
+                    state.obstacles = [
+                        { x: W * 0.28 - 95, y: H * 0.5 - 115, w: 190, h: 32 },
+                        { x: W * 0.28 - 95, y: H * 0.5 + 83,  w: 190, h: 32 },
+                        { x: W * 0.72 - 95, y: H * 0.5 - 115, w: 190, h: 32 },
+                        { x: W * 0.72 - 95, y: H * 0.5 + 83,  w: 190, h: 32 },
+                        { x: W * 0.5 - 18,  y: H * 0.5 - 135, w: 36,  h: 270 }
+                    ];
+                    state.boostPads = [
+                        { x: W * 0.28, y: H * 0.5,  r: 26, cooldown: 0 },
+                        { x: W * 0.72, y: H * 0.5,  r: 26, cooldown: 0 },
+                        { x: W * 0.5,  y: H * 0.14, r: 24, cooldown: 0 },
+                        { x: W * 0.5,  y: H * 0.86, r: 24, cooldown: 0 }
+                    ];
+                } else if (type === 'gauntlet') {
+                    state.obstacles = [
+                        { x: W * 0.22 - 18, y: 0,           w: 36, h: H * 0.44 },
+                        { x: W * 0.38 - 18, y: H * 0.56,    w: 36, h: H * 0.44 },
+                        { x: W * 0.62 - 18, y: 0,           w: 36, h: H * 0.44 },
+                        { x: W * 0.78 - 18, y: H * 0.56,    w: 36, h: H * 0.44 },
+                        { x: W * 0.5 - 42,  y: H * 0.5 - 42, w: 84, h: 84 }
+                    ];
+                    state.boostPads = [
+                        { x: W * 0.22, y: H * 0.72, r: 24, cooldown: 0 },
+                        { x: W * 0.38, y: H * 0.28, r: 24, cooldown: 0 },
+                        { x: W * 0.62, y: H * 0.72, r: 24, cooldown: 0 },
+                        { x: W * 0.78, y: H * 0.28, r: 24, cooldown: 0 }
+                    ];
+                } else if (type === 'reactor') {
+                    state.obstacles = [
+                        { x: W * 0.5 - 150, y: H * 0.5 - 150, w: 105, h: 32 },
+                        { x: W * 0.5 + 45,  y: H * 0.5 - 150, w: 105, h: 32 },
+                        { x: W * 0.5 - 150, y: H * 0.5 + 118, w: 105, h: 32 },
+                        { x: W * 0.5 + 45,  y: H * 0.5 + 118, w: 105, h: 32 },
+                        { x: W * 0.5 - 150, y: H * 0.5 - 118, w: 32,  h: 72 },
+                        { x: W * 0.5 - 150, y: H * 0.5 + 46,  w: 32,  h: 72 },
+                        { x: W * 0.5 + 118, y: H * 0.5 - 118, w: 32,  h: 72 },
+                        { x: W * 0.5 + 118, y: H * 0.5 + 46,  w: 32,  h: 72 },
+                        { x: W * 0.16 - 45, y: H * 0.22 - 45, w: 90, h: 90 },
+                        { x: W * 0.84 - 45, y: H * 0.22 - 45, w: 90, h: 90 },
+                        { x: W * 0.16 - 45, y: H * 0.78 - 45, w: 90, h: 90 },
+                        { x: W * 0.84 - 45, y: H * 0.78 - 45, w: 90, h: 90 }
+                    ];
+                    state.boostPads = [
+                        { x: W * 0.5, y: H * 0.5, r: 30, cooldown: 0 },
+                        { x: W * 0.30, y: H * 0.5, r: 24, cooldown: 0 },
+                        { x: W * 0.70, y: H * 0.5, r: 24, cooldown: 0 }
+                    ];
+                } else if (type === 'labyrinth') {
+                    state.obstacles = [
+                        { x: W * 0.24 - 16, y: 0,           w: 32, h: H * 0.36 },
+                        { x: W * 0.24 - 16, y: H * 0.64,    w: 32, h: H * 0.36 },
+                        { x: W * 0.76 - 16, y: 0,           w: 32, h: H * 0.36 },
+                        { x: W * 0.76 - 16, y: H * 0.64,    w: 32, h: H * 0.36 },
+                        { x: W * 0.5 - 150, y: H * 0.26 - 16, w: 300, h: 32 },
+                        { x: W * 0.5 - 150, y: H * 0.74 - 16, w: 300, h: 32 },
+                        { x: W * 0.5 - 18,  y: H * 0.5 - 70,  w: 36,  h: 140 }
+                    ];
+                    state.boostPads = [
+                        { x: W * 0.12, y: H * 0.5,  r: 26, cooldown: 0 },
+                        { x: W * 0.88, y: H * 0.5,  r: 26, cooldown: 0 },
+                        { x: W * 0.5,  y: H * 0.12, r: 24, cooldown: 0 },
+                        { x: W * 0.5,  y: H * 0.88, r: 24, cooldown: 0 }
+                    ];
+                } else if (type === 'citadel') {
+                    state.obstacles = [
+                        { x: W * 0.22 - 42, y: H * 0.5 - 115, w: 84, h: 84 },
+                        { x: W * 0.22 - 42, y: H * 0.5 + 31,  w: 84, h: 84 },
+                        { x: W * 0.78 - 42, y: H * 0.5 - 115, w: 84, h: 84 },
+                        { x: W * 0.78 - 42, y: H * 0.5 + 31,  w: 84, h: 84 },
+                        { x: W * 0.5 - 45,  y: H * 0.24 - 22, w: 90, h: 44 },
+                        { x: W * 0.5 - 45,  y: H * 0.76 - 22, w: 90, h: 44 },
+                        { x: W * 0.5 - 42,  y: H * 0.5 - 42,  w: 84, h: 84 }
+                    ];
+                    state.boostPads = [
+                        { x: W * 0.36, y: H * 0.24, r: 24, cooldown: 0 },
+                        { x: W * 0.64, y: H * 0.24, r: 24, cooldown: 0 },
+                        { x: W * 0.36, y: H * 0.76, r: 24, cooldown: 0 },
+                        { x: W * 0.64, y: H * 0.76, r: 24, cooldown: 0 }
+                    ];
+                } else {
+                    // Open Arena with corner & center boost pads
+                    state.boostPads = [
+                        { x: W * 0.5,  y: H * 0.5,  r: 28, cooldown: 0 },
+                        { x: W * 0.20, y: H * 0.25, r: 24, cooldown: 0 },
+                        { x: W * 0.80, y: H * 0.75, r: 24, cooldown: 0 },
+                        { x: W * 0.80, y: H * 0.25, r: 24, cooldown: 0 },
+                        { x: W * 0.20, y: H * 0.75, r: 24, cooldown: 0 }
+                    ];
+                }
+            }
+
+            /* ----------------------------------------------------------------------
+               5. COIN SPAWNER & SHOCKWAVE PUSH / MAGNET PULL ABILITIES
+               ---------------------------------------------------------------------- */
+            function spawnCoin() {
+                const margin = 70;
+                const coinR = 14;
+                for (let attempt = 0; attempt < 30; attempt++) {
+                    const cx = margin + Math.random() * (ARENA.width - margin * 2);
+                    const cy = margin + Math.random() * (ARENA.height - margin * 2);
+
+                    // Avoid spawning inside obstacles
+                    let blocked = false;
+                    for (const obs of state.obstacles) {
+                        if (
+                            cx + coinR + 12 > obs.x &&
+                            cx - coinR - 12 < obs.x + obs.w &&
+                            cy + coinR + 12 > obs.y &&
+                            cy - coinR - 12 < obs.y + obs.h
+                        ) {
+                            blocked = true;
+                            break;
+                        }
+                    }
+                    if (blocked) continue;
+
+                    // Avoid spawning directly on top of players
+                    let nearPlayer = false;
+                    for (const p of state.players) {
+                        if (Math.hypot(cx - p.x, cy - p.y) < 75) {
+                            nearPlayer = true;
+                            break;
+                        }
+                    }
+                    if (nearPlayer) continue;
+
+                    state.coins.push({
+                        x: cx,
+                        y: cy,
+                        radius: coinR,
+                        phase: Math.random() * Math.PI * 2
+                    });
+                    return;
+                }
+            }
+
+            function triggerAbility(player) {
+                if (player.stunTimer > 0) return;
+
+                if (player.id === state.itPlayerId) {
+                    // TAGGER ABILITY: 10-Coin Magnet Pull for 3.5 seconds!
+                    if (player.coins < state.coinsRequiredForPull) return;
+                    if (player.pullActiveTimer > 0) return;
+
+                    let closestRunner = null;
+                    let closestDist = Infinity;
+                    for (const other of state.players) {
+                        if (other.id === player.id) continue;
+                        const d = Math.hypot(other.x - player.x, other.y - player.y);
+                        if (d < closestDist) {
+                            closestDist = d;
+                            closestRunner = other;
+                        }
+                    }
+                    if (!closestRunner) return;
+
+                    player.coins -= state.coinsRequiredForPull;
+                    player.pullActiveTimer = state.pullDuration;
+                    player.pullTargetId = closestRunner.id;
+
+                    sfx.playPull();
+                    state.shakeTime = 0.22;
+                    state.shakeIntensity = 9;
+
+                    state.shockwaves.push({
+                        x: player.x,
+                        y: player.y,
+                        radius: 26,
+                        maxRadius: 240,
+                        color: '#ffd000',
+                        alpha: 1
+                    });
+
+                    spawnParticles(player.x, player.y, '#ffd000', 22, 1.1);
+                    spawnParticles(closestRunner.x, closestRunner.y, '#ffd000', 16, 0.9);
+                    spawnFloatingCallout(player.x, player.y - 48, 'MAGNET PULL! (2.0s)', '#ffd000');
+                    updateHUD();
+                } else {
+                    // RUNNER ABILITY: 7-Coin Mega Shockwave Push!
+                    if (player.coins < state.coinsRequiredForPush) return;
+
+                    const tagger = state.players.find(p => p.id === state.itPlayerId);
+                    if (!tagger) return;
+
+                    player.coins -= state.coinsRequiredForPush;
+                    sfx.playPush();
+
+                    state.shakeTime = 0.28;
+                    state.shakeIntensity = 13;
+
+                    state.shockwaves.push({
+                        x: player.x,
+                        y: player.y,
+                        radius: 28,
+                        maxRadius: state.pushRadius,
+                        color: '#facc15',
+                        alpha: 1
+                    });
+                    state.shockwaves.push({
+                        x: player.x,
+                        y: player.y,
+                        radius: 18,
+                        maxRadius: state.pushRadius * 0.72,
+                        color: player.color,
+                        alpha: 0.9
+                    });
+
+                    let dx = tagger.x - player.x;
+                    let dy = tagger.y - player.y;
+                    let dist = Math.hypot(dx, dy);
+                    if (dist < 0.001) {
+                        dx = 1;
+                        dy = 0;
+                        dist = 1;
+                    }
+                    const nx = dx / dist;
+                    const ny = dy / dist;
+
+                    const falloff = dist <= state.pushRadius ? 1.0 : Math.max(0.55, 1 - (dist - state.pushRadius) / 900);
+                    tagger.vx = nx * state.pushImpulse * falloff;
+                    tagger.vy = ny * state.pushImpulse * falloff;
+
+                    // Give runner a crisp recoil hop away from the tagger
+                    player.vx -= nx * 420;
+                    player.vy -= ny * 420;
+
+                    spawnParticles(player.x, player.y, '#fde047', 28, 1.45);
+                    spawnParticles(tagger.x, tagger.y, '#ffd000', 22, 1.25);
+                    spawnFloatingCallout(player.x, player.y - 46, 'SHOCKWAVE PUSH!', '#fde047');
+                    updateHUD();
+                }
+            }
+
+            /* ----------------------------------------------------------------------
+               6. INPUT TRACKING (KEYBOARD)
+               ---------------------------------------------------------------------- */
+            const keysDown = new Set();
+
+            window.addEventListener('keydown', (e) => {
+                if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+                    e.preventDefault();
+                }
+                keysDown.add(e.code);
+
+                if (state.mode === 'PLAYING' && !e.repeat) {
+                    for (const p of state.players) {
+                        if (!p.isBot && p.keys.dash.includes(e.code)) {
+                            tryDash(p);
+                        }
+                        if (!p.isBot && p.keys.push.includes(e.code)) {
+                            triggerAbility(p);
+                        }
+                    }
+                }
+            });
+
+            window.addEventListener('keyup', (e) => {
+                keysDown.delete(e.code);
+            });
+
+            function tryDash(player) {
+                if (player.stunTimer > 0) return;
+                if (player.dashCooldown <= 0 && player.dashTimer <= 0) {
+                    player.dashTimer = 0.6;
+                    player.dashCooldown = 1.65;
+                    sfx.playDash();
+                    spawnParticles(player.x, player.y, player.color, 12, 0.9);
+                }
+            }
+
+            /* ----------------------------------------------------------------------
+               7. AI BOT CONTROLLER (DIFFICULTY-SCALED)
+               ---------------------------------------------------------------------- */
+            function computeBotInput(bot, dt) {
+                const diff = BOT_DIFFICULTIES[state.botDifficulty] || BOT_DIFFICULTIES.medium;
+                bot.botTimer -= dt;
+
+                if (bot.botAbilityHoldTimer > 0) {
+                    bot.botAbilityHoldTimer = Math.max(0, bot.botAbilityHoldTimer - dt);
+                }
+
+                // Queue ability usage as soon as threshold is reached
+                if (bot.id === state.itPlayerId) {
+                    if (bot.coins >= state.coinsRequiredForPull && bot.pullActiveTimer <= 0) {
+                        bot.botPushQueued = true;
+                    }
+                } else {
+                    if (bot.coins >= state.coinsRequiredForPush) {
+                        const tagger = state.players.find(p => p.id === state.itPlayerId);
+                        if (tagger && Math.hypot(tagger.x - bot.x, tagger.y - bot.y) < state.pushRadius * 1.1) {
+                            bot.botPushQueued = true;
+                        }
+                    }
+                }
+
+                if (bot.botTimer <= 0) {
+                    bot.botTimer = diff.reactionInterval * (0.75 + Math.random() * 0.5);
+
+                    const isIt = bot.id === state.itPlayerId;
+                    let steerX = 0;
+                    let steerY = 0;
+
+                    if (isIt) {
+                        // CHASER AI: Hunt closest runner with predictive velocity lead
+                        let target = null;
+                        let bestScore = Infinity;
+
+                        for (const other of state.players) {
+                            if (other.id === bot.id) continue;
+                            const d = Math.hypot(other.x - bot.x, other.y - bot.y);
+                            if (d < bestScore) {
+                                bestScore = d;
+                                target = other;
+                            }
+                        }
+
+                        if (target) {
+                            const dist = Math.hypot(target.x - bot.x, target.y - bot.y);
+                            const leadTime = Math.min(0.65, dist / 460) * diff.predictionFactor;
+                            const predX = target.x + target.vx * leadTime;
+                            const predY = target.y + target.vy * leadTime;
+
+                            steerX = predX - bot.x;
+                            steerY = predY - bot.y;
+
+                            // If bot needs coins for Pull (10) and a coin is right along the path, grab it!
+                            if (bot.coins < state.coinsRequiredForPull && state.coins.length > 0) {
+                                const urgency = bot.coins >= state.coinsRequiredForPull - 2 ? 1.55 : 1.0;
+                                let bestCoin = null;
+                                let bestCoinDist = diff.coinSeekRadius * 0.72 * urgency;
+
+                                for (const c of state.coins) {
+                                    const cd = Math.hypot(c.x - bot.x, c.y - bot.y);
+                                    if (cd < bestCoinDist && cd < dist * 0.85) {
+                                        bestCoinDist = cd;
+                                        bestCoin = c;
+                                    }
+                                }
+
+                                if (bestCoin) {
+                                    const cLen = Math.max(1, bestCoinDist);
+                                    const sLen = Math.max(1, Math.hypot(steerX, steerY));
+                                    steerX = (steerX / sLen) + (bestCoin.x - bot.x) / cLen * diff.coinDesire;
+                                    steerY = (steerY / sLen) + (bestCoin.y - bot.y) / cLen * diff.coinDesire;
+                                }
+                            }
+
+                            // Lunge dash when closing in on a runner
+                            if (dist < 240 && dist > 65 && Math.random() < diff.dashChance * 3.5) {
+                                bot.botDashQueued = true;
+                            }
+                        }
+                    } else {
+                        // RUNNER AI: Evade tagger, stay away from walls, and actively collect coins!
+                        const tagger = state.players.find(p => p.id === state.itPlayerId);
+                        let distToTagger = Infinity;
+                        if (tagger) {
+                            const dx = bot.x - tagger.x;
+                            const dy = bot.y - tagger.y;
+                            distToTagger = Math.max(1, Math.hypot(dx, dy));
+
+                            const fleeWeight = distToTagger < 260 ? 2.4 : (distToTagger < 450 ? 1.5 : 0.8);
+                            steerX += (dx / distToTagger) * fleeWeight;
+                            steerY += (dy / distToTagger) * fleeWeight;
+
+                            // Panic dash if tagger gets close
+                            if (distToTagger < 185 && Math.random() < diff.dashChance * 4.5) {
+                                bot.botDashQueued = true;
+                            }
+                        }
+
+                        // Actively hunt coins to charge 7-coin Shockwave Push
+                        if (state.coins.length > 0) {
+                            const nearPushThreshold = bot.coins >= state.coinsRequiredForPush - 2;
+                            const seekRadius = diff.coinSeekRadius * (nearPushThreshold ? 1.35 : 1.0);
+                            let bestCoin = null;
+                            let bestCoinScore = Infinity;
+
+                            for (const c of state.coins) {
+                                const cd = Math.hypot(c.x - bot.x, c.y - bot.y);
+                                if (cd > seekRadius) continue;
+
+                                // Penalize coins dangerously close to the tagger
+                                let dangerPenalty = 0;
+                                if (tagger) {
+                                    const coinToTagger = Math.hypot(c.x - tagger.x, c.y - tagger.y);
+                                    if (coinToTagger < 180) {
+                                        dangerPenalty = (180 - coinToTagger) * 2.2;
+                                    }
+                                }
+
+                                const score = cd + dangerPenalty;
+                                if (score < bestCoinScore) {
+                                    bestCoinScore = score;
+                                    bestCoin = c;
+                                }
+                            }
+
+                            if (bestCoin) {
+                                const cd = Math.max(1, Math.hypot(bestCoin.x - bot.x, bestCoin.y - bot.y));
+                                const desire = diff.coinDesire * (nearPushThreshold ? 1.45 : 1.15) * (distToTagger > 230 ? 1.25 : 0.75);
+                                steerX += ((bestCoin.x - bot.x) / cd) * desire;
+                                steerY += ((bestCoin.y - bot.y) / cd) * desire;
+
+                                // Dash for a nearby coin when safe from the tagger
+                                if (cd < 160 && distToTagger > 260 && Math.random() < diff.dashChance * 2.2) {
+                                    bot.botDashQueued = true;
+                                }
+                            }
+                        }
+
+                        // Gentle attraction toward arena center so runners don't get trapped in corners
+                        const toCenterX = ARENA.width * 0.5 - bot.x;
+                        const toCenterY = ARENA.height * 0.5 - bot.y;
+                        const centerDist = Math.max(1, Math.hypot(toCenterX, toCenterY));
+                        if (centerDist > 340) {
+                            steerX += (toCenterX / centerDist) * 0.65;
+                            steerY += (toCenterY / centerDist) * 0.65;
+                        }
+                    }
+
+                    // Repulsion from arena boundaries
+                    const wallMargin = 95;
+                    if (bot.x < wallMargin) steerX += (wallMargin - bot.x) / wallMargin * 1.6;
+                    if (bot.x > ARENA.width - wallMargin) steerX -= (bot.x - (ARENA.width - wallMargin)) / wallMargin * 1.6;
+                    if (bot.y < wallMargin) steerY += (wallMargin - bot.y) / wallMargin * 1.6;
+                    if (bot.y > ARENA.height - wallMargin) steerY -= (bot.y - (ARENA.height - wallMargin)) / wallMargin * 1.6;
+
+                    // Repulsion / sliding around obstacles
+                    for (const obs of state.obstacles) {
+                        const closestX = Math.max(obs.x, Math.min(bot.x, obs.x + obs.w));
+                        const closestY = Math.max(obs.y, Math.min(bot.y, obs.y + obs.h));
+                        const dx = bot.x - closestX;
+                        const dy = bot.y - closestY;
+                        const dist = Math.hypot(dx, dy);
+                        const avoidR = bot.radius + 52;
+                        if (dist < avoidR && dist > 0.001) {
+                            const push = ((avoidR - dist) / avoidR) * 1.9;
+                            steerX += (dx / dist) * push;
+                            steerY += (dy / dist) * push;
+                            steerX += (-dy / dist) * push * 0.45;
+                            steerY += (dx / dist) * push * 0.45;
+                        }
+                    }
+
+                    // Add difficulty-based angular imperfection
+                    if (diff.jitter > 0) {
+                        const angle = Math.atan2(steerY, steerX) + (Math.random() * 2 - 1) * diff.jitter;
+                        const mag = Math.hypot(steerX, steerY) || 1;
+                        steerX = Math.cos(angle) * mag;
+                        steerY = Math.sin(angle) * mag;
+                    }
+
+                    const norm = Math.hypot(steerX, steerY);
+                    if (norm > 0.001) {
+                        bot.botDirX = steerX / norm;
+                        bot.botDirY = steerY / norm;
+                    } else {
+                        bot.botDirX = 0;
+                        bot.botDirY = 0;
+                    }
+                }
+
+                if (bot.botDashQueued) {
+                    bot.botDashQueued = false;
+                    tryDash(bot);
+                }
+
+                if (bot.botPushQueued) {
+                    bot.botPushQueued = false;
+                    triggerAbility(bot);
+                }
+
+                return {
+                    ix: bot.botDirX * diff.speedMult,
+                    iy: bot.botDirY * diff.speedMult
+                };
+            }
+
+            /* ----------------------------------------------------------------------
+               8. PARTICLES, SHOCKWAVES & CALLOUTS
+               ---------------------------------------------------------------------- */
+            function spawnParticles(x, y, color, count = 18, speedMult = 1) {
+                for (let i = 0; i < count; i++) {
+                    const ang = Math.random() * Math.PI * 2;
+                    const spd = (Math.random() * 210 + 60) * speedMult;
+                    state.particles.push({
+                        x,
+                        y,
+                        vx: Math.cos(ang) * spd,
+                        vy: Math.sin(ang) * spd,
+                        size: Math.random() * 4.5 + 2,
+                        color,
+                        life: 1,
+                        decay: Math.random() * 1.6 + 1.2
+                    });
+                }
+            }
+
+            function spawnFloatingCallout(x, y, text, color) {
+                state.floatingCallouts.push({
+                    x,
+                    y,
+                    text,
+                    color,
+                    life: 1.15
+                });
+            }
+
+            /* ----------------------------------------------------------------------
+               9. MATCH LIFECYCLE & TAG MECHANIC
+               ---------------------------------------------------------------------- */
+            function startMatch() {
+                sfx.init();
+                state.mode = 'PLAYING';
+                state.timeRemaining = state.roundDuration;
+                state.tagImmunityTimer = 1.0;
+                state.hitStopTimer = 0;
+                state.shakeTime = 0;
+                state.tagCount = 0;
+                state.particles = [];
+                state.shockwaves = [];
+                state.floatingCallouts = [];
+                state.coins = [];
+                state.coinSpawnTimer = 2.5;
+
+                const mapKeys = ['pillars', 'crossroads', 'blocks', 'bunker', 'vortex', 'twinrings', 'gauntlet', 'reactor', 'labyrinth', 'citadel', 'open'];
+                const chosenMap = state.arenaType === 'random'
+                    ? mapKeys[Math.floor(Math.random() * mapKeys.length)]
+                    : state.arenaType;
+                state.activeArenaName = chosenMap.toUpperCase();
+                buildArena(chosenMap);
+
+                // Spawn active players spaced evenly across the larger arena
+                const activeConfigs = PLAYER_CONFIGS.slice(0, state.playerCount);
+                const spawnPositions = state.playerCount === 2
+                    ? [
+                        { x: 170, y: ARENA.height * 0.5 },
+                        { x: ARENA.width - 170, y: ARENA.height * 0.5 }
+                    ]
+                    : [
+                        { x: 180, y: ARENA.height * 0.28 },
+                        { x: ARENA.width - 180, y: ARENA.height * 0.28 },
+                        { x: ARENA.width * 0.5, y: ARENA.height - 150 }
+                    ];
+
+                state.players = activeConfigs.map((cfg, idx) =>
+                    createPlayer(cfg, spawnPositions[idx].x, spawnPositions[idx].y)
+                );
+
+                // Pick random starting tagger ("IT")
+                const firstIt = state.players[Math.floor(Math.random() * state.players.length)];
+                state.itPlayerId = firstIt.id;
+
+                // Spawn 3 coins immediately at the start of the match
+                spawnCoin();
+                spawnCoin();
+                spawnCoin();
+
+                spawnFloatingCallout(
+                    ARENA.width * 0.5,
+                    ARENA.height * 0.14,
+                    `MAP: ${state.activeArenaName} • ${firstIt.name} STARTS AS IT!`,
+                    '#ffd000'
+                );
+
+                updateHUD();
+                document.getElementById('start-overlay').classList.add('hidden');
+                document.getElementById('gameover-overlay').classList.add('hidden');
+            }
+
+            function executeTag(newItPlayer) {
+                state.itPlayerId = newItPlayer.id;
+                state.tagImmunityTimer = 1.65;
+                state.hitStopTimer = 0.065;
+                state.shakeTime = 0.26;
+                state.shakeIntensity = 12;
+                state.tagCount++;
+
+                // Cancel any active pull on players when a tag happens
+                for (const p of state.players) {
+                    p.pullActiveTimer = 0;
+                    p.pullTargetId = null;
+                }
+
+                // Freeze the newly tagged player for 1.5 seconds
+                newItPlayer.stunTimer = 1.5;
+                newItPlayer.dashTimer = 0;
+                newItPlayer.vx = 0;
+                newItPlayer.vy = 0;
+
+                sfx.playTag();
+
+                state.shockwaves.push({
+                    x: newItPlayer.x,
+                    y: newItPlayer.y,
+                    radius: 18,
+                    maxRadius: 210,
+                    color: '#ffd000',
+                    alpha: 1
+                });
+
+                spawnParticles(newItPlayer.x, newItPlayer.y, '#ffd000', 28, 1.3);
+                spawnParticles(newItPlayer.x, newItPlayer.y, newItPlayer.color, 20, 1.1);
+                spawnFloatingCallout(newItPlayer.x, newItPlayer.y - 44, `${newItPlayer.name} IS IT! (WAIT 1.5s)`, '#ffd000');
+
+                updateHUD();
+            }
+
+            function finishMatch() {
+                state.mode = 'GAMEOVER';
+                sfx.playWin();
+
+                const nonItPlayers = state.players.filter(p => p.id !== state.itPlayerId);
+                const itPlayer = state.players.find(p => p.id === state.itPlayerId);
+
+                const winnerTitle = document.getElementById('winner-title');
+                const winnerSub = document.getElementById('winner-subtitle');
+
+                if (nonItPlayers.length === 1) {
+                    const winner = nonItPlayers[0];
+                    winnerTitle.textContent = `${winner.name}${winner.isBot ? ' (BOT)' : ''} WINS!`;
+                    winnerTitle.style.color = winner.color;
+                } else {
+                    const names = nonItPlayers.map(p => p.name).join(' & ');
+                    winnerTitle.textContent = `${names} ESCAPE!`;
+                    winnerTitle.style.color = '#ffd000';
+                }
+
+                winnerSub.textContent = `${itPlayer.name} was caught as "IT!" when time ran out`;
+
+                const redP = state.players.find(p => p.id === 'red');
+                const blueP = state.players.find(p => p.id === 'blue');
+                const greenP = state.players.find(p => p.id === 'green');
+
+                if (redP) document.getElementById('stat-red-it').textContent = `${redP.timeAsIt.toFixed(1)}s`;
+                if (blueP) document.getElementById('stat-blue-it').textContent = `${blueP.timeAsIt.toFixed(1)}s`;
+
+                const greenStatCard = document.getElementById('stat-card-green');
+                if (greenP) {
+                    greenStatCard.classList.remove('hidden');
+                    document.getElementById('stat-green-it').textContent = `${greenP.timeAsIt.toFixed(1)}s`;
+                } else {
+                    greenStatCard.classList.add('hidden');
+                }
+
+                document.getElementById('gameover-overlay').classList.remove('hidden');
+            }
+
+            function updateHUD() {
+                const hudIds = ['red', 'blue', 'green'];
+                hudIds.forEach((id) => {
+                    const card = document.getElementById(`hud-${id}`);
+                    const player = state.players.find(p => p.id === id);
+
+                    if (!player) {
+                        card.classList.add('hidden');
+                        return;
+                    }
+
+                    card.classList.remove('hidden');
+                    const isIt = player.id === state.itPlayerId;
+                    card.classList.toggle('is-it', isIt);
+
+                    document.getElementById(`badge-${id}`).style.display = isIt ? 'inline-block' : 'none';
+                    document.getElementById(`status-${id}`).textContent = isIt ? 'TAGGER' : 'RUNNER';
+
+                    const botBadge = document.getElementById(`hud-${id}-bot`);
+                    botBadge.style.display = player.isBot ? 'inline-block' : 'none';
+                    if (player.isBot) {
+                        botBadge.textContent = BOT_DIFFICULTIES[state.botDifficulty].label;
+                    }
+
+                    const coinEl = document.getElementById(`coins-${id}`);
+                    if (coinEl) {
+                        const reqCoins = isIt ? state.coinsRequiredForPull : state.coinsRequiredForPush;
+                        coinEl.textContent = `🪙 ${player.coins}/${reqCoins}`;
+                        coinEl.classList.toggle('ready', player.coins >= reqCoins);
+                    }
+                });
+            }
+
+            /* ----------------------------------------------------------------------
+               10. PHYSICS, COLLISIONS & SIMULATION LOOP
+               ---------------------------------------------------------------------- */
+            function resolveCircleRectCollision(player, rect) {
+                const closestX = Math.max(rect.x, Math.min(player.x, rect.x + rect.w));
+                const closestY = Math.max(rect.y, Math.min(player.y, rect.y + rect.h));
+
+                const dx = player.x - closestX;
+                const dy = player.y - closestY;
+                const distSq = dx * dx + dy * dy;
+
+                if (distSq < player.radius * player.radius) {
+                    const dist = Math.sqrt(distSq);
+                    if (dist > 0.0001) {
+                        const overlap = player.radius - dist;
+                        const nx = dx / dist;
+                        const ny = dy / dist;
+                        player.x += nx * overlap;
+                        player.y += ny * overlap;
+
+                        const vn = player.vx * nx + player.vy * ny;
+                        if (vn < 0) {
+                            player.vx -= vn * nx;
+                            player.vy -= vn * ny;
+                        }
+                    } else {
+                        const leftPen = Math.abs(player.x - rect.x);
+                        const rightPen = Math.abs(rect.x + rect.w - player.x);
+                        const topPen = Math.abs(player.y - rect.y);
+                        const bottomPen = Math.abs(rect.y + rect.h - player.y);
+                        const minPen = Math.min(leftPen, rightPen, topPen, bottomPen);
+
+                        if (minPen === leftPen) player.x = rect.x - player.radius;
+                        else if (minPen === rightPen) player.x = rect.x + rect.w + player.radius;
+                        else if (minPen === topPen) player.y = rect.y - player.radius;
+                        else player.y = rect.y + rect.h + player.radius;
+                    }
+                }
+            }
+
+            function update(dt) {
+                state.pulseTime += dt * 4.2;
+
+                if (state.shakeTime > 0) {
+                    state.shakeTime = Math.max(0, state.shakeTime - dt);
+                }
+
+                if (state.hitStopTimer > 0) {
+                    state.hitStopTimer = Math.max(0, state.hitStopTimer - dt);
+                    return;
+                }
+
+                // Update particles
+                for (let i = state.particles.length - 1; i >= 0; i--) {
+                    const p = state.particles[i];
+                    p.x += p.vx * dt;
+                    p.y += p.vy * dt;
+                    p.vx *= 0.94;
+                    p.vy *= 0.94;
+                    p.life -= p.decay * dt;
+                    if (p.life <= 0) state.particles.splice(i, 1);
+                }
+
+                // Update shockwaves
+                for (let i = state.shockwaves.length - 1; i >= 0; i--) {
+                    const sw = state.shockwaves[i];
+                    sw.radius += 520 * dt;
+                    sw.alpha = Math.max(0, 1 - sw.radius / sw.maxRadius);
+                    if (sw.radius >= sw.maxRadius) state.shockwaves.splice(i, 1);
+                }
+
+                // Update floating callouts
+                for (let i = state.floatingCallouts.length - 1; i >= 0; i--) {
+                    const fc = state.floatingCallouts[i];
+                    fc.y -= 28 * dt;
+                    fc.life -= dt;
+                    if (fc.life <= 0) state.floatingCallouts.splice(i, 1);
+                }
+
+                if (state.mode !== 'PLAYING') return;
+
+                // Countdown round timer
+                state.timeRemaining = Math.max(0, state.timeRemaining - dt);
+                const timerEl = document.getElementById('timer-display');
+                timerEl.textContent = state.timeRemaining.toFixed(1);
+                timerEl.classList.toggle('urgent', state.timeRemaining <= 10);
+
+                if (state.timeRemaining <= 0) {
+                    finishMatch();
+                    return;
+                }
+
+                if (state.tagImmunityTimer > 0) {
+                    state.tagImmunityTimer = Math.max(0, state.tagImmunityTimer - dt);
+                }
+
+                // Spawn coins every 2.5 seconds
+                state.coinSpawnTimer -= dt;
+                if (state.coinSpawnTimer <= 0) {
+                    state.coinSpawnTimer = state.coinSpawnInterval;
+                    spawnCoin();
+                }
+
+                for (const c of state.coins) {
+                    c.phase += dt * 4.5;
+                }
+
+                // Boost pads cooldown
+                for (const pad of state.boostPads) {
+                    if (pad.cooldown > 0) pad.cooldown = Math.max(0, pad.cooldown - dt);
+                }
+
+                // Update each player
+                for (const p of state.players) {
+                    if (p.id === state.itPlayerId) {
+                        p.timeAsIt += dt;
+                    }
+
+                    if (p.dashTimer > 0) p.dashTimer = Math.max(0, p.dashTimer - dt);
+                    if (p.dashCooldown > 0) p.dashCooldown = Math.max(0, p.dashCooldown - dt);
+                    if (p.padBoostTimer > 0) p.padBoostTimer = Math.max(0, p.padBoostTimer - dt);
+
+                    if (p.stunTimer > 0) {
+                        p.stunTimer = Math.max(0, p.stunTimer - dt);
+                        p.vx = 0;
+                        p.vy = 0;
+                        p.trail.unshift({ x: p.x, y: p.y });
+                        if (p.trail.length > 14) p.trail.pop();
+                        continue;
+                    }
+
+                    let ix = 0;
+                    let iy = 0;
+
+                    if (p.isBot) {
+                        const botMove = computeBotInput(p, dt);
+                        ix = botMove.ix;
+                        iy = botMove.iy;
+                    } else {
+                        for (const k of p.keys.up) if (keysDown.has(k)) iy -= 1;
+                        for (const k of p.keys.down) if (keysDown.has(k)) iy += 1;
+                        for (const k of p.keys.left) if (keysDown.has(k)) ix -= 1;
+                        for (const k of p.keys.right) if (keysDown.has(k)) ix += 1;
+
+                        const len = Math.hypot(ix, iy);
+                        if (len > 0) {
+                            ix /= len;
+                            iy /= len;
+                        }
+                    }
+
+                    // Speed modifiers: Tagger gets slight chase edge
+                    const isIt = p.id === state.itPlayerId;
+                    let maxSpeed = p.baseSpeed * (isIt ? 1.05 : 1.0);
+                    if (p.dashTimer > 0 || p.padBoostTimer > 0) maxSpeed *= 1.85;
+
+                    const accel = (p.dashTimer > 0 || p.padBoostTimer > 0) ? 3400 : 2400;
+                    const friction = 9.5;
+
+                    p.vx += ix * accel * dt;
+                    p.vy += iy * accel * dt;
+
+                    p.vx -= p.vx * friction * dt;
+                    p.vy -= p.vy * friction * dt;
+
+                    const currentSpd = Math.hypot(p.vx, p.vy);
+                    if (currentSpd > maxSpeed && currentSpd <= 950) {
+                        p.vx = (p.vx / currentSpd) * maxSpeed;
+                        p.vy = (p.vy / currentSpd) * maxSpeed;
+                    }
+
+                    // Active Tagger Magnet Pull force
+                    if (p.pullActiveTimer > 0) {
+                        p.pullActiveTimer = Math.max(0, p.pullActiveTimer - dt);
+                        const target = state.players.find(other => other.id === p.pullTargetId);
+                        if (target && target.id !== p.id && target.stunTimer <= 0) {
+                            const pdx = p.x - target.x;
+                            const pdy = p.y - target.y;
+                            const pdist = Math.hypot(pdx, pdy);
+                            if (pdist > 1) {
+                                target.vx += (pdx / pdist) * state.pullForce * dt * 6.5;
+                                target.vy += (pdy / pdist) * state.pullForce * dt * 6.5;
+                            }
+                        } else {
+                            p.pullActiveTimer = 0;
+                            p.pullTargetId = null;
+                        }
+                    }
+
+                    // Integrate position
+                    p.x += p.vx * dt;
+                    p.y += p.vy * dt;
+
+                    // Arena wall collisions
+                    if (p.x - p.radius < 0) {
+                        p.x = p.radius;
+                        if (p.vx < 0) p.vx = 0;
+                    } else if (p.x + p.radius > ARENA.width) {
+                        p.x = ARENA.width - p.radius;
+                        if (p.vx > 0) p.vx = 0;
+                    }
+
+                    if (p.y - p.radius < 0) {
+                        p.y = p.radius;
+                        if (p.vy < 0) p.vy = 0;
+                    } else if (p.y + p.radius > ARENA.height) {
+                        p.y = ARENA.height - p.radius;
+                        if (p.vy > 0) p.vy = 0;
+                    }
+
+                    // Obstacle collisions
+                    for (const obs of state.obstacles) {
+                        resolveCircleRectCollision(p, obs);
+                    }
+
+                    // Boost pads check (triggers a full dash on contact)
+                    for (const pad of state.boostPads) {
+                        if (pad.cooldown <= 0 && Math.hypot(p.x - pad.x, p.y - pad.y) < p.radius + pad.r) {
+                            p.dashTimer = 0.6;
+                            p.padBoostTimer = 0;
+                            pad.cooldown = 3.0;
+
+                            // Apply an immediate directional dash impulse along movement or velocity
+                            let dirX = ix;
+                            let dirY = iy;
+                            if (Math.hypot(dirX, dirY) < 0.01) {
+                                const spd = Math.hypot(p.vx, p.vy);
+                                if (spd > 1) {
+                                    dirX = p.vx / spd;
+                                    dirY = p.vy / spd;
+                                } else {
+                                    const dxPad = p.x - pad.x;
+                                    const dyPad = p.y - pad.y;
+                                    const dPad = Math.max(1, Math.hypot(dxPad, dyPad));
+                                    dirX = dxPad / dPad;
+                                    dirY = dyPad / dPad;
+                                }
+                            }
+                            const dashSpeed = p.baseSpeed * (isIt ? 1.05 : 1.0) * 1.85;
+                            p.vx = dirX * dashSpeed;
+                            p.vy = dirY * dashSpeed;
+
+                            sfx.playPad();
+                            spawnParticles(pad.x, pad.y, '#38bdf8', 16, 1.0);
+                        }
+                    }
+
+                    // Coin pickup check (no cap on coin collection!)
+                    for (let ci = state.coins.length - 1; ci >= 0; ci--) {
+                        const coin = state.coins[ci];
+                        if (Math.hypot(p.x - coin.x, p.y - coin.y) < p.radius + coin.radius + 4) {
+                            state.coins.splice(ci, 1);
+                            p.coins += 1;
+                            sfx.playCoin();
+                            spawnParticles(coin.x, coin.y, '#fde047', 14, 0.85);
+
+                            const isTagger = p.id === state.itPlayerId;
+                            if (isTagger && p.coins === state.coinsRequiredForPull) {
+                                const pullKey = p.id === 'red' ? 'F' : (p.id === 'blue' ? '.' : 'N');
+                                spawnFloatingCallout(p.x, p.y - 38, `PULL READY! [${pullKey}]`, '#ffd000');
+                            } else if (!isTagger && p.coins === state.coinsRequiredForPush) {
+                                const pushKey = p.id === 'red' ? 'F' : (p.id === 'blue' ? '.' : 'N');
+                                spawnFloatingCallout(p.x, p.y - 38, `PUSH READY! [${pushKey}]`, '#fde047');
+                            } else {
+                                const reqCoins = isTagger ? state.coinsRequiredForPull : state.coinsRequiredForPush;
+                                spawnFloatingCallout(coin.x, coin.y - 16, `+1 COIN (${p.coins}/${reqCoins})`, '#fef08a');
+                            }
+                            updateHUD();
+                        }
+                    }
+
+                    // Update motion trail
+                    p.trail.unshift({ x: p.x, y: p.y });
+                    if (p.trail.length > 14) p.trail.pop();
+                }
+
+                // Player-vs-Player elastic separation & tag check
+                for (let i = 0; i < state.players.length; i++) {
+                    for (let j = i + 1; j < state.players.length; j++) {
+                        const a = state.players[i];
+                        const b = state.players[j];
+                        const dx = b.x - a.x;
+                        const dy = b.y - a.y;
+                        const dist = Math.hypot(dx, dy);
+                        const minDist = a.radius + b.radius;
+
+                        if (dist < minDist) {
+                            const nx = dist > 0.001 ? dx / dist : 1;
+                            const ny = dist > 0.001 ? dy / dist : 0;
+                            const overlap = (minDist - dist) * 0.5;
+
+                            a.x -= nx * overlap;
+                            a.y -= ny * overlap;
+                            b.x += nx * overlap;
+                            b.y += ny * overlap;
+
+                            // Check if either is "IT" and tag immunity has expired
+                            if (state.tagImmunityTimer <= 0) {
+                                if (a.id === state.itPlayerId && a.stunTimer <= 0) {
+                                    b.vx += nx * 300;
+                                    b.vy += ny * 300;
+                                    executeTag(b);
+                                    break;
+                                } else if (b.id === state.itPlayerId && b.stunTimer <= 0) {
+                                    a.vx -= nx * 300;
+                                    a.vy -= ny * 300;
+                                    executeTag(a);
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            /* ----------------------------------------------------------------------
+               11. RENDERING PIPELINE (WITH PROMINENT "IT!" HIGHLIGHT)
+               ---------------------------------------------------------------------- */
+            function render() {
+                const viewW = window.innerWidth;
+                const viewH = window.innerHeight;
+                ctx.clearRect(0, 0, viewW, viewH);
+
+                ctx.save();
+
+                let shakeX = 0;
+                let shakeY = 0;
+                if (state.shakeTime > 0) {
+                    shakeX = (Math.random() * 2 - 1) * state.shakeIntensity;
+                    shakeY = (Math.random() * 2 - 1) * state.shakeIntensity;
+                }
+
+                ctx.translate(ARENA.offsetX + shakeX, ARENA.offsetY + shakeY);
+                ctx.scale(ARENA.scale, ARENA.scale);
+
+                drawArenaFloor();
+                drawBoostPads();
+                drawCoins();
+                drawObstacles();
+                drawShockwaves();
+                drawMagnetTethers();
+                drawPlayers();
+                drawParticles();
+                drawCallouts();
+
+                ctx.restore();
+            }
+
+            function drawArenaFloor() {
+                ctx.fillStyle = '#0b1022';
+                ctx.beginPath();
+                ctx.roundRect(0, 0, ARENA.width, ARENA.height, 22);
+                ctx.fill();
+
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
+                ctx.lineWidth = 1;
+                const gridSize = 60;
+                for (let x = gridSize; x < ARENA.width; x += gridSize) {
+                    ctx.beginPath();
+                    ctx.moveTo(x, 0);
+                    ctx.lineTo(x, ARENA.height);
+                    ctx.stroke();
+                }
+                for (let y = gridSize; y < ARENA.height; y += gridSize) {
+                    ctx.beginPath();
+                    ctx.moveTo(0, y);
+                    ctx.lineTo(ARENA.width, y);
+                    ctx.stroke();
+                }
+
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.roundRect(0, 0, ARENA.width, ARENA.height, 22);
+                ctx.stroke();
+            }
+
+            function drawBoostPads() {
+                for (const pad of state.boostPads) {
+                    const ready = pad.cooldown <= 0;
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.arc(pad.x, pad.y, pad.r, 0, Math.PI * 2);
+                    ctx.fillStyle = ready ? 'rgba(56, 189, 248, 0.16)' : 'rgba(148, 163, 184, 0.06)';
+                    ctx.fill();
+
+                    ctx.lineWidth = 2.5;
+                    ctx.strokeStyle = ready ? '#38bdf8' : 'rgba(148, 163, 184, 0.25)';
+                    if (ready) {
+                        ctx.shadowColor = '#38bdf8';
+                        ctx.shadowBlur = 14;
+                    }
+                    ctx.stroke();
+
+                    ctx.fillStyle = ready ? '#7dd3fc' : 'rgba(148, 163, 184, 0.35)';
+                    ctx.font = '700 10px "Orbitron", sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('BOOST', pad.x, pad.y);
+                    ctx.restore();
+                }
+            }
+
+            function drawCoins() {
+                for (const coin of state.coins) {
+                    const bob = Math.sin(coin.phase) * 3.5;
+                    const spinScaleX = 0.65 + 0.35 * Math.abs(Math.cos(coin.phase * 0.7));
+
+                    ctx.save();
+                    ctx.translate(coin.x, coin.y + bob);
+
+                    const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, coin.radius * 2.1);
+                    glow.addColorStop(0, 'rgba(253, 224, 71, 0.45)');
+                    glow.addColorStop(1, 'rgba(253, 224, 71, 0)');
+                    ctx.fillStyle = glow;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, coin.radius * 2.1, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.scale(spinScaleX, 1);
+                    ctx.shadowColor = '#facc15';
+                    ctx.shadowBlur = 14;
+                    ctx.fillStyle = '#facc15';
+                    ctx.beginPath();
+                    ctx.arc(0, 0, coin.radius, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.lineWidth = 2;
+                    ctx.strokeStyle = '#fef9c3';
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#713f12';
+                    ctx.font = '900 12px "Orbitron", sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('$', 0, 1);
+
+                    ctx.restore();
+                }
+            }
+
+            function drawObstacles() {
+                for (const obs of state.obstacles) {
+                    ctx.save();
+                    ctx.fillStyle = '#16203c';
+                    ctx.strokeStyle = '#475569';
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    ctx.roundRect(obs.x, obs.y, obs.w, obs.h, 12);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+                    ctx.lineWidth = 1.5;
+                    ctx.beginPath();
+                    ctx.roundRect(obs.x + 5, obs.y + 5, obs.w - 10, obs.h - 10, 8);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+            }
+
+            function drawShockwaves() {
+                for (const sw of state.shockwaves) {
+                    ctx.save();
+                    ctx.globalAlpha = sw.alpha;
+                    ctx.strokeStyle = sw.color;
+                    ctx.lineWidth = 5;
+                    ctx.shadowColor = sw.color;
+                    ctx.shadowBlur = 16;
+                    ctx.beginPath();
+                    ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+            }
+
+            function drawMagnetTethers() {
+                for (const p of state.players) {
+                    if (p.pullActiveTimer > 0 && p.id === state.itPlayerId) {
+                        const target = state.players.find(other => other.id === p.pullTargetId);
+                        if (!target) continue;
+
+                        ctx.save();
+                        const pulse = 0.65 + 0.35 * Math.sin(state.pulseTime * 3);
+                        ctx.strokeStyle = `rgba(255, 208, 0, ${pulse})`;
+                        ctx.lineWidth = 5;
+                        ctx.setLineDash([12, 8]);
+                        ctx.lineDashOffset = -state.pulseTime * 18;
+                        ctx.shadowColor = '#ffd000';
+                        ctx.shadowBlur = 18;
+
+                        ctx.beginPath();
+                        ctx.moveTo(p.x, p.y);
+                        ctx.lineTo(target.x, target.y);
+                        ctx.stroke();
+
+                        ctx.setLineDash([]);
+                        ctx.strokeStyle = '#ffd000';
+                        ctx.lineWidth = 3;
+                        ctx.beginPath();
+                        ctx.arc(target.x, target.y, target.radius + 9, 0, Math.PI * 2);
+                        ctx.stroke();
+                        ctx.restore();
+                    }
+                }
+            }
+
+            function drawPlayers() {
+                for (const p of state.players) {
+                    const isIt = p.id === state.itPlayerId;
+
+                    // 1. Motion trail
+                    for (let i = 0; i < p.trail.length; i++) {
+                        const pt = p.trail[i];
+                        const ratio = 1 - i / p.trail.length;
+                        ctx.beginPath();
+                        ctx.arc(pt.x, pt.y, p.radius * ratio * 0.78, 0, Math.PI * 2);
+                        ctx.fillStyle = p.color + Math.floor(ratio * 65).toString(16).padStart(2, '0');
+                        ctx.fill();
+                    }
+
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+
+                    // 2. PROMINENT TAGGER ("IT!") HIGHLIGHT AURA & ROTATING TARGET RING
+                    if (isIt) {
+                        const pulseScale = 1 + Math.sin(state.pulseTime * 2) * 0.14;
+                        const auraRadius = p.radius * 2.5 * pulseScale;
+
+                        const grad = ctx.createRadialGradient(0, 0, p.radius * 0.6, 0, 0, auraRadius);
+                        grad.addColorStop(0, 'rgba(255, 208, 0, 0.52)');
+                        grad.addColorStop(0.6, 'rgba(255, 208, 0, 0.16)');
+                        grad.addColorStop(1, 'rgba(255, 208, 0, 0)');
+                        ctx.fillStyle = grad;
+                        ctx.beginPath();
+                        ctx.arc(0, 0, auraRadius, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        ctx.save();
+                        ctx.rotate(state.pulseTime * 0.55);
+                        ctx.strokeStyle = '#ffd000';
+                        ctx.lineWidth = 3.5;
+                        ctx.setLineDash([12, 8]);
+                        ctx.shadowColor = '#ffd000';
+                        ctx.shadowBlur = 16;
+                        ctx.beginPath();
+                        ctx.arc(0, 0, p.radius + 13, 0, Math.PI * 2);
+                        ctx.stroke();
+                        ctx.restore();
+                    } else if (state.tagImmunityTimer > 0) {
+                        ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+                        ctx.lineWidth = 2;
+                        ctx.setLineDash([5, 5]);
+                        ctx.beginPath();
+                        ctx.arc(0, 0, p.radius + 8, 0, Math.PI * 2);
+                        ctx.stroke();
+                        ctx.setLineDash([]);
+                    }
+
+                    // 2b. Ability Ready Aura (7 Coins for Runner Push, 10 Coins for Tagger Pull)
+                    const reqCoins = isIt ? state.coinsRequiredForPull : state.coinsRequiredForPush;
+                    if (p.coins >= reqCoins && p.stunTimer <= 0) {
+                        const readyPulse = 1 + Math.sin(state.pulseTime * 2.4) * 0.08;
+                        ctx.save();
+                        ctx.strokeStyle = isIt ? '#ffd000' : '#fde047';
+                        ctx.lineWidth = 2.5;
+                        ctx.shadowColor = isIt ? '#ffd000' : '#facc15';
+                        ctx.shadowBlur = 14;
+                        ctx.beginPath();
+                        ctx.arc(0, 0, (p.radius + 17) * readyPulse, 0, Math.PI * 2);
+                        ctx.stroke();
+                        ctx.restore();
+                    }
+
+                    // 3. Player Body Circle
+                    ctx.shadowColor = isIt ? '#ffd000' : p.color;
+                    ctx.shadowBlur = isIt ? 24 : 18;
+                    ctx.fillStyle = p.color;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, p.radius, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.lineWidth = isIt ? 4 : 2.5;
+                    ctx.strokeStyle = isIt ? '#ffd000' : '#ffffff';
+                    ctx.stroke();
+
+                    // Inner core dot
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.arc(0, 0, p.radius * 0.36, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // 4. Stun Countdown Ring & Badge when frozen for 1.5s after being tagged
+                    if (p.stunTimer > 0) {
+                        const stunRatio = p.stunTimer / 1.5;
+                        ctx.save();
+                        ctx.strokeStyle = '#ffffff';
+                        ctx.lineWidth = 4;
+                        ctx.beginPath();
+                        ctx.arc(0, 0, p.radius + 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * stunRatio);
+                        ctx.stroke();
+                        ctx.restore();
+
+                        const waitText = `WAIT ${p.stunTimer.toFixed(1)}s`;
+                        ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+                        ctx.strokeStyle = '#ffd000';
+                        ctx.lineWidth = 2;
+                        ctx.beginPath();
+                        ctx.roundRect(-42, p.radius + 10, 84, 21, 999);
+                        ctx.fill();
+                        ctx.stroke();
+
+                        ctx.fillStyle = '#ffd000';
+                        ctx.font = '800 10px "Orbitron", sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText(waitText, 0, p.radius + 21);
+                    } else if (p.coins >= reqCoins) {
+                        const actionKey = p.id === 'red' ? 'F' : (p.id === 'blue' ? '.' : 'N');
+                        const readyLabel = isIt ? `PULL [${actionKey}]` : `PUSH [${actionKey}]`;
+                        ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+                        ctx.strokeStyle = isIt ? '#ffd000' : '#facc15';
+                        ctx.lineWidth = 1.8;
+                        ctx.beginPath();
+                        ctx.roundRect(-42, p.radius + 10, 84, 20, 999);
+                        ctx.fill();
+                        ctx.stroke();
+
+                        ctx.fillStyle = isIt ? '#ffd000' : '#fde047';
+                        ctx.font = '800 9.5px "Orbitron", sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText(readyLabel, 0, p.radius + 20.5);
+                    }
+
+                    // 5. Floating "IT!" / Role / Bot Overhead Pill
+                    if (isIt) {
+                        ctx.fillStyle = '#ffd000';
+                        ctx.shadowColor = 'rgba(0,0,0,0.6)';
+                        ctx.shadowBlur = 8;
+                        ctx.beginPath();
+                        ctx.roundRect(-24, -p.radius - 32, 48, 20, 999);
+                        ctx.fill();
+
+                        ctx.fillStyle = '#090d16';
+                        ctx.font = '900 11px "Orbitron", sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText('IT!', 0, -p.radius - 21.5);
+                    } else {
+                        const tagLabel = p.isBot ? `${p.name} (BOT)` : p.name;
+                        ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+                        ctx.font = '700 10px "Orbitron", sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.fillText(tagLabel, 0, -p.radius - 11);
+                    }
+
+                    ctx.restore();
+                }
+            }
+
+            function drawParticles() {
+                for (const pt of state.particles) {
+                    ctx.save();
+                    ctx.globalAlpha = Math.max(0, pt.life);
+                    ctx.fillStyle = pt.color;
+                    ctx.shadowColor = pt.color;
+                    ctx.shadowBlur = 10;
+                    ctx.beginPath();
+                    ctx.arc(pt.x, pt.y, pt.size * pt.life, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+            }
+
+            function drawCallouts() {
+                for (const fc of state.floatingCallouts) {
+                    ctx.save();
+                    ctx.globalAlpha = Math.min(1, fc.life);
+                    ctx.font = '900 16px "Orbitron", sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = fc.color;
+                    ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+                    ctx.shadowBlur = 10;
+                    ctx.fillText(fc.text, fc.x, fc.y);
+                    ctx.restore();
+                }
+            }
+
+            /* ----------------------------------------------------------------------
+               12. UI EVENT LISTENERS & LOBBY CONTROLS
+               ---------------------------------------------------------------------- */
+            function syncSlotCards() {
+                const greenSlot = document.getElementById('slot-green');
+                if (state.playerCount === 3) {
+                    greenSlot.classList.remove('disabled');
+                } else {
+                    greenSlot.classList.add('disabled');
+                }
+
+                ['red', 'blue', 'green'].forEach((slotId) => {
+                    const btn = document.getElementById(`toggle-${slotId}`);
+                    const isBot = state.slotIsBot[slotId];
+                    btn.textContent = isBot ? 'BOT' : 'HUMAN';
+                    btn.classList.toggle('is-bot', isBot);
+                });
+            }
+
+            // 2 Players vs 3 Players selector
+            document.getElementById('player-count-selector').addEventListener('click', (e) => {
+                const btn = e.target.closest('.pill-opt');
+                if (!btn) return;
+                document.querySelectorAll('#player-count-selector .pill-opt').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                state.playerCount = parseInt(btn.dataset.count, 10);
+                syncSlotCards();
+            });
+
+            // Bot Difficulty selector
+            document.getElementById('difficulty-selector').addEventListener('click', (e) => {
+                const btn = e.target.closest('.pill-opt');
+                if (!btn) return;
+                document.querySelectorAll('#difficulty-selector .pill-opt').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                state.botDifficulty = btn.dataset.diff;
+            });
+
+            // Individual Human / Bot toggles
+            document.querySelectorAll('.type-toggle').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const slot = btn.dataset.slot;
+                    state.slotIsBot[slot] = !state.slotIsBot[slot];
+                    syncSlotCards();
+                });
+            });
+
+            // Arena selector
+            document.getElementById('arena-selector').addEventListener('click', (e) => {
+                const btn = e.target.closest('.pill-opt');
+                if (!btn) return;
+                document.querySelectorAll('#arena-selector .pill-opt').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                state.arenaType = btn.dataset.arena;
+            });
+
+            // Time selector
+            document.getElementById('time-selector').addEventListener('click', (e) => {
+                const btn = e.target.closest('.pill-opt');
+                if (!btn) return;
+                document.querySelectorAll('#time-selector .pill-opt').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                state.roundDuration = parseInt(btn.dataset.time, 10);
+            });
+
+            function openMainMenu() {
+                state.mode = 'MENU';
+                document.getElementById('gameover-overlay').classList.add('hidden');
+                document.getElementById('start-overlay').classList.remove('hidden');
+            }
+
+            document.getElementById('start-btn').addEventListener('click', startMatch);
+            document.getElementById('restart-btn').addEventListener('click', startMatch);
+            document.getElementById('gameover-menu-btn').addEventListener('click', openMainMenu);
+            document.getElementById('menu-btn').addEventListener('click', openMainMenu);
+            document.getElementById('mute-btn').addEventListener('click', () => sfx.toggleMute());
+
+            /* ----------------------------------------------------------------------
+               13. MAIN ANIMATION LOOP
+               ---------------------------------------------------------------------- */
+            let lastTimestamp = 0;
+
+            function loop(timestamp) {
+                if (!lastTimestamp) lastTimestamp = timestamp;
+                const dt = Math.min((timestamp - lastTimestamp) / 1000, 0.05);
+                lastTimestamp = timestamp;
+
+                update(dt);
+                render();
+
+                requestAnimationFrame(loop);
+            }
+
+            window.onload = function () {
+                resizeCanvas();
+                syncSlotCards();
+                buildArena('pillars');
+                requestAnimationFrame(loop);
+            };
+        })();
+    </script>
+</body>
+</html>
